@@ -6,14 +6,14 @@ jobs:
   tests:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
       - name: Set up the project venv (same as the README quickstart)
         run: |
           python -m venv .venv
-          .venv/bin/pip install "mcp[cli]<2"
+          .venv/bin/pip install -r requirements.txt
       - name: Lint (ruff, default ruleset)
         run: |
           .venv/bin/pip install ruff
@@ -32,8 +32,8 @@ jobs:
   package:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
       - name: Install the package exactly as a user would
