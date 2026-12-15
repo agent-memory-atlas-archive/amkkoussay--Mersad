@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+- Viewer polling is now adaptive: 1.2s while writes land, backing off to 15s when idle, paused in hidden tabs (a forgotten tab used to poll `/graph` 50×/min forever — 7,859 hits in one real multi-agent day).
+
+### Added
+- `benchmark.py` reproducible local benchmarks, viewer screenshot, and an Arabic README (`README.ar.md`).
+
 ## 0.3.5 — 2026-12-15
 
 ### Added

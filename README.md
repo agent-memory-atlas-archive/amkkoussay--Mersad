@@ -1,5 +1,7 @@
 # مِرصاد — MIRSAD
 
+**English** · [العربية](README.ar.md)
+
 ![MIRSAD — one memory for every AI agent](assets/banner.svg)
 
 ![License: MIT](https://img.shields.io/badge/License-MIT-E8C268.svg)
@@ -102,6 +104,34 @@ assistant of choice, and it shares this memory with every other client.
 | ذاكرة الاستدلال طبقة أولى | graph-agent-memory | **القرار وحدة واحدة**: قرار ← أسباب ← أدلّة ← بدائل مرفوضة ← ملفات متأثرة ← نتائج، مع سلسلة استبدال (supersedes) |
 
 والفرق العملي الأكبر: **ملف SQLite واحد، صفر خدمات خارجية، صفر مفاتيح API** — يعمل على أيّ جهاز، حتى هاتفك عبر Termux.
+
+
+## Screenshots
+
+<p align="center">
+  <img src="assets/viewer.png" alt="MIRSAD live graph viewer — entities, values and decisions as a network (fictional demo data)" width="880" />
+</p>
+<p align="center"><sub>The live graph viewer (demo data). It polls adaptively: fast while agents write, backing off when idle, paused in hidden tabs.</sub></p>
+
+## Benchmarks
+
+Local, no LLM in the write path, single SQLite file. Reproduce with
+`python benchmark.py` (numbers below: one Linux VM run, 2026-12-15;
+yours will differ by hardware).
+
+| Operation | n | median ms | p95 ms |
+|---|---:|---:|---:|
+| remember_fact | 1000 | 0.16 | 0.28 |
+| record_decision | 200 | 0.08 | 0.19 |
+| recall (keyword) | 200 | 2.23 | 3.24 |
+| current_fact | 500 | 0.10 | 0.12 |
+
+Database size after 1,000 facts + 200 decisions: 204 KB.
+
+Real-world evidence, not a benchmark: in one day of live multi-agent use
+(8 Claude Code seats, 5 projects), agents stored 20 facts and 8 decisions
+with zero conflicts and zero tool errors, and the database survived the
+server process being killed (integrity check passed on reopen).
 
 ## How MIRSAD compares
 

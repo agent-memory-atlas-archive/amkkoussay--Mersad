@@ -67,7 +67,7 @@ check("stats counts nodes and edges",
       g2["stats"]["nodes"] == len(g2["nodes"]) and g2["stats"]["edges"] == len(g2["edges"]))
 check("viewer page ships a canvas and polls /graph",
       "<canvas" in VIEWER_HTML and "/graph?v=" in VIEWER_HTML
-      and "setInterval(refresh, 1200)" in VIEWER_HTML)
+      and "pollDelay" in VIEWER_HTML and "document.hidden" in VIEWER_HTML)
 
 print()
 if failures:

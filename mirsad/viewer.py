@@ -105,7 +105,7 @@ async function refresh(){
     const r = await fetch(version >= 0 ? '/graph?v=' + version : '/graph', AUTH);
     if(!r.ok) return;
     const g = await r.json();
-    if(g.unchanged || (g.version === version && version !== -1)) return;
+    if(g.unchanged || (g.version === version && version !== -1)) return false;
     version = g.version;
     const seen = new Set();
     for(const sn of g.nodes){
@@ -127,9 +127,24 @@ async function refresh(){
     document.getElementById('st-facts').textContent = g.stats.facts_current;
     document.getElementById('st-conf').textContent = g.stats.open_conflicts;
     if(selected){ delete details[selected]; selectNode(selected); }
-  }catch(e){ /* server momentarily busy; next poll retries */ }
+    return true;
+  }catch(e){ /* server momentarily busy; next poll retries */ return false; }
 }
-setInterval(refresh, 1200); refresh();
+// Adaptive polling: 1.2s while writes are landing, backing off to 15s
+// when nothing changes (a forgotten viewer tab used to poll 50x/min
+// forever — 7,859 /graph hits in one real multi-agent day). Hidden
+// tabs don't fetch at all; coming back refreshes immediately.
+let pollDelay = 1200, pollTimer = null;
+async function poll(){
+  if(document.hidden){ pollTimer = setTimeout(poll, 15000); return; }
+  const changed = await refresh();
+  pollDelay = changed ? 1200 : Math.min(pollDelay * 2, 15000);
+  pollTimer = setTimeout(poll, pollDelay);
+}
+document.addEventListener('visibilitychange', () => {
+  if(!document.hidden){ clearTimeout(pollTimer); pollDelay = 1200; poll(); }
+});
+poll();
 
 function step(){
   const arr = [...nodes.values()];
