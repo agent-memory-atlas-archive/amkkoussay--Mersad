@@ -31,7 +31,7 @@ jobs:
       - run: .venv/bin/python test_discovery_namespace.py
       - run: .venv/bin/python test_json_export.py
       - run: .venv/bin/python test_auth_purge.py
-            - run: .venv/bin/python test_resolve_owner_only.py
+      - run: .venv/bin/python test_resolve_owner_only.py
 
   package:
     runs-on: ubuntu-latest
