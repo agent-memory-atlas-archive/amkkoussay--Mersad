@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+- Quickstart/Running commands (README.md, README.ar.md) and `run_termux.sh` promised the HTTP endpoint on 127.0.0.1:8765 but started stdio, so the connection was refused. They now set `MIRSAD_TRANSPORT=streamable-http` (Termux script respects a user-set override, like `run_windows.bat`). Plain `python -m mirsad.mcp_server` still defaults to stdio for MCP hosts (#21).
+
 ## 0.3.6.1 — 2026-12-15
 
 ### Fixed

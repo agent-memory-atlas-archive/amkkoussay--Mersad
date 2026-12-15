@@ -57,7 +57,7 @@ pip install mirsad-mcp
 git clone https://github.com/amkkoussay/Mersad.git
 cd Mersad
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
-MIRSAD_DB=~/mirsad.db .venv/bin/python -m mirsad.mcp_server
+MIRSAD_TRANSPORT=streamable-http MIRSAD_DB=~/mirsad.db .venv/bin/python -m mirsad.mcp_server
 ```
 
 ثم أضف عنوان نقطة الاتصال المحلية موصّلًا مخصصًا في مساعدك المختار،
@@ -136,7 +136,7 @@ MIRSAD_DB=~/mirsad.db .venv/bin/python -m mirsad.mcp_server
 ```bash
 cd Mersad
 python3 -m venv .venv && .venv/bin/pip install "mcp[cli]<2"
-MIRSAD_DB=~/mirsad.db .venv/bin/python -m mirsad.mcp_server
+MIRSAD_TRANSPORT=streamable-http MIRSAD_DB=~/mirsad.db .venv/bin/python -m mirsad.mcp_server
 .venv/bin/python -m mirsad.cli --db ~/mirsad.db export
 .venv/bin/python -m mirsad.cli --db ~/mirsad.db export --format json
 .venv/bin/python -m mirsad.cli --db ~/mirsad.db conflicts
