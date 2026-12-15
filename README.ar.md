@@ -139,11 +139,13 @@ python3 -m venv .venv && .venv/bin/pip install "mcp[cli]<2"
 MIRSAD_TRANSPORT=streamable-http MIRSAD_DB=~/mirsad.db .venv/bin/python -m mirsad.mcp_server
 .venv/bin/python -m mirsad.cli --db ~/mirsad.db export
 .venv/bin/python -m mirsad.cli --db ~/mirsad.db export --format json
+.venv/bin/python -m mirsad.cli --db ~/mirsad.db fact-at "Project" cache_backend 2026-12-01
 .venv/bin/python -m mirsad.cli --db ~/mirsad.db conflicts
 .venv/bin/python -m mirsad.cli --db ~/mirsad.db resolve 3 --winner challenger --resolution "Owner ruling: B is correct"
 ```
 
-الأدوات أربع عشرة عبر البروتوكول: حفظ حقيقة، والحقيقة الحالية، والخط
+الأدوات خمس عشرة عبر البروتوكول: حفظ حقيقة، والحقيقة الحالية، والحقيقة
+في وقت سابق، والخط
 الزمني، وموجز الموضوع، وتسجيل قرار، وتسجيل نتيجة، وإضافة اسم بديل،
 ولماذا، والاسترجاع، وقائمة الموضوعات، ومصدر الحقيقة، والتعارضات
 المفتوحة، وإحصاءات الذاكرة، ومعلومات الإصدار. حسم التعارضات للمالك

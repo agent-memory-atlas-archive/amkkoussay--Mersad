@@ -121,6 +121,28 @@ def fmt_ts(ts: float | None) -> str | None:
     return time.strftime("%Y-%m-%d %H:%M", time.localtime(ts))
 
 
+def parse_ts(value: str) -> float:
+    """Parse an ISO 8601 timestamp to epoch seconds.
+
+    Accepts a date ("2026-12-01", meaning start of day local time), a
+    naive datetime ("2026-12-01T09:00:00", read as local time, matching
+    fmt_ts output), or an offset-aware datetime
+    ("2026-12-01T09:00:00+01:00" / "...Z", honored as given). Raises
+    ValueError with a clear message on anything else, so callers never
+    mistake a bad timestamp for "no fact then".
+    """
+    try:
+        dt = datetime.fromisoformat(value.strip())
+    except (ValueError, AttributeError):
+        raise ValueError(
+            f"invalid ISO 8601 timestamp: {value!r} "
+            "(expected e.g. '2026-12-01' or '2026-12-01T09:00:00+01:00')"
+        ) from None
+    if dt.tzinfo is None:
+        dt = dt.astimezone()  # naive means local time
+    return dt.timestamp()
+
+
 # Version of the database layout created by SCHEMA above plus the
 # migrations in Mirsad._migrate. Bump when the schema changes; reported
 # by version_info so clients can verify builds.

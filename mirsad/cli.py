@@ -6,6 +6,7 @@ Examples:
     python -m mirsad.cli --db ~/mirsad.db export > DECISIONS.md
     python -m mirsad.cli --db ~/mirsad.db export --format json > decisions.json
     python -m mirsad.cli --db ~/mirsad.db conflicts
+    python -m mirsad.cli --db ~/mirsad.db fact-at "Project X" deadline 2026-12-01
     python -m mirsad.cli --db ~/mirsad.db resolve 3 --winner challenger --resolution "Owner ruling: B is correct"
 """
 
@@ -14,7 +15,7 @@ from __future__ import annotations
 import argparse
 import json
 
-from .core import Mirsad
+from .core import Mirsad, parse_ts
 
 
 def main() -> None:
@@ -31,6 +32,15 @@ def main() -> None:
     c = sub.add_parser("current")
     c.add_argument("subject")
     c.add_argument("predicate")
+
+    fa = sub.add_parser(
+        "fact-at",
+        help="what was true at a moment (ISO 8601; date = start of "
+             "day local time, naive datetime = local time)")
+    fa.add_argument("subject")
+    fa.add_argument("predicate")
+    fa.add_argument("at", help="ISO 8601 timestamp, e.g. 2026-12-01 "
+                               "or 2026-12-01T09:00:00+01:00")
 
     t = sub.add_parser("timeline")
     t.add_argument("subject")
@@ -88,6 +98,12 @@ def main() -> None:
         out = m.remember_fact(args.subject, args.predicate, args.value, source_agent=args.agent)
     elif args.cmd == "current":
         out = m.current_fact(args.subject, args.predicate)
+    elif args.cmd == "fact-at":
+        try:
+            out = m.fact_at(args.subject, args.predicate,
+                            parse_ts(args.at))
+        except ValueError as e:
+            p.error(str(e))
     elif args.cmd == "timeline":
         out = m.timeline(args.subject)
     elif args.cmd == "why":
