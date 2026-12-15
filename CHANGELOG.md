@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.6 — 2026-12-15
 
 ### Fixed
 - Security: `/graph` and the viewer now refuse non-loopback Host/Origin when no `MIRSAD_TOKEN` is set (DNS-rebinding guard, 421); `SETUP-AR.md` now requires `MIRSAD_TOKEN` before opening a public tunnel.
@@ -10,12 +10,12 @@
 - Contributor credit corrected: Moutia Bouguerra and gwb-forge are the same person, now credited once (PRs #9, #18, #19).
 
 ### Added
+- JSON decision export (#2): `export --format json` emits every decision — superseded included, marked by status, with supersedes/superseded_by links and stable IDs — in the canonical shape, `made_at` as ISO 8601 with offset, so other tools can import the full chain. Markdown export remains the default, unchanged.
 - `benchmark.py` reproducible local benchmarks, viewer screenshot, and an Arabic README (`README.ar.md`).
 
 ## 0.3.5 — 2026-12-15
 
 ### Added
-- JSON decision export (#2): `export --format json` emits every decision — superseded included, marked by status, with supersedes/superseded_by links and stable IDs — in the canonical shape, `made_at` as ISO 8601 with offset, so other tools can import the full chain. Markdown export remains the default, unchanged.
 - Discovery + namespace filter (#10, #12): `memory_stats` now lists the agent IDs already in use; new read-only `list_subjects(prefix)` browses subjects under a namespace with fact counts; `recall` accepts an optional `subject_prefix` scoping facts, decisions and conflicts to one namespace (unfiltered recall unchanged). No database schema change.
 - Optional compact recall (`recall(..., compact=True)` in Python or `compact: true` over MCP) omits indexed copies and raw sources of facts already in the response. Unrelated hits and conflict warnings remain visible, and the default full response is unchanged.
 - Read-only `fact_provenance(fact_id=...)` returns one non-pending fact and its raw source when available. No database schema change.
