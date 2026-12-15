@@ -1015,12 +1015,23 @@ class Mirsad:
                          winner: str = "standing") -> dict:
         """Apply the owner's ruling — the ruling CHANGES what is current,
         it is not just a note on the conflict. winner="standing" keeps
-        the standing value and closes the challenger into history;
-        winner="challenger" closes the standing value's window and
-        promotes the challenger (indexing it for the first time).
-        Either way both values stay in the timeline; nothing is deleted.
-        One transaction: the fact changes and the conflict closing
-        commit together or not at all."""
+        whatever value is current AT RULING TIME (which may differ from
+        the value the conflict opened against, if its author corrected
+        it meanwhile) and closes the challenger into history;
+        winner="challenger" promotes the challenger (indexing it for
+        the first time). Either way, every other currently-valid row
+        for the subject+predicate is closed, so exactly one current
+        row exists after a ruling (#20: closing only the fact recorded
+        when the conflict opened left the intervening value current
+        alongside the promoted challenger). Both values stay in the
+        timeline; nothing is deleted. Other open conflicts on the same
+        predicate stay open — their challengers remain pending and can
+        be ruled on later. One transaction: the fact changes and the
+        conflict closing commit together or not at all.
+
+        Owner-only surface: this is deliberately NOT an MCP tool (see
+        the CLI `resolve` command, mirroring `purge`) — an agent must
+        never settle a disagreement itself."""
         if winner not in ("standing", "challenger"):
             raise ValueError(
                 f"winner must be 'standing' or 'challenger', got {winner!r}")
@@ -1030,23 +1041,69 @@ class Mirsad:
             raise ValueError(f"no conflict with id {conflict_id}")
         if conf["status"] != "open":
             raise ValueError(f"conflict {conflict_id} is already resolved")
+        closed_fact_ids: list[int] = []
+        current_at_ruling = None
         try:
             self._bump()
+            now = _now()
             old = self.db.execute(
                 "SELECT * FROM facts WHERE id=?",
                 (conf["old_fact_id"],)).fetchone()
             new = self.db.execute(
                 "SELECT * FROM facts WHERE id=?",
                 (conf["new_fact_id"],)).fetchone()
+            anchor = new if new is not None else old
+            subject_id = anchor["subject_id"] if anchor is not None \
+                else self._resolve_entity_id(conf["subject"])
+            current_rows = self.db.execute(
+                """SELECT * FROM facts WHERE subject_id=? AND predicate=?
+                   AND valid_to IS NULL AND pending=0
+                   ORDER BY recorded_at DESC, id DESC""",
+                (subject_id, conf["predicate"])).fetchall()
+            if current_rows:
+                current_at_ruling = current_rows[0]["object_text"]
             if winner == "challenger" and new is not None:
-                if old is not None and old["valid_to"] is None \
-                        and not old["pending"]:
-                    self.db.execute(
-                        "UPDATE facts SET valid_to=?, expired_at=? WHERE id=?",
-                        (new["valid_from"], _now(), old["id"]))
-                    self._unindex(old["fts_rowid"])
+                winner_id = new["id"]
+            elif current_rows:
+                # "Standing" = current at ruling time, not necessarily
+                # the (possibly superseded) old_fact_id.
+                winner_id = current_rows[0]["id"]
+            else:
+                winner_id = None
+            # An intervening change: some current row is neither the
+            # value the conflict opened against nor the challenger
+            # itself (legacy challengers may already be current).
+            intervening = any(
+                r["id"] not in (conf["old_fact_id"], conf["new_fact_id"])
+                for r in current_rows)
+            for row in current_rows:
+                if row["id"] == winner_id:
+                    continue
+                # No intervening change: keep the historic backdating
+                # (standing closes when the challenger was proposed).
+                # With one, backdating would give the intervening value
+                # a negative window — close losers at ruling time.
+                valid_to = now
+                if winner == "challenger" and not intervening \
+                        and new is not None:
+                    valid_to = new["valid_from"]
                 self.db.execute(
-                    "UPDATE facts SET pending=0 WHERE id=?", (new["id"],))
+                    "UPDATE facts SET valid_to=?, expired_at=? WHERE id=?",
+                    (valid_to, now, row["id"]))
+                self._unindex(row["fts_rowid"])
+                closed_fact_ids.append(row["id"])
+            if winner == "challenger" and new is not None:
+                if intervening and new["pending"]:
+                    # Promoted challenger becomes true at ruling time,
+                    # so fact_at windows never overlap the intervening
+                    # value's.
+                    self.db.execute(
+                        "UPDATE facts SET pending=0, valid_from=? "
+                        "WHERE id=?", (now, new["id"]))
+                else:
+                    self.db.execute(
+                        "UPDATE facts SET pending=0 WHERE id=?",
+                        (new["id"],))
                 if new["fts_rowid"] is None:
                     subject = self._entity_name(new["subject_id"])
                     rid = self._index(
@@ -1058,18 +1115,18 @@ class Mirsad:
             elif winner == "standing" and new is not None and new["pending"]:
                 # The challenger goes to history as a rejected proposal:
                 # window closed, never indexed, still on the timeline.
-                # (Guarded on pending: a pre-v3 legacy conflict's
-                # challenger already took currency under the old
-                # latest-wins rule — ruling "standing" there just closes
-                # the record, it must not close the live value.)
+                # (A pre-v3 legacy challenger is not pending: it is a
+                # current row and was handled by the loop above.)
                 self.db.execute(
                     "UPDATE facts SET valid_to=?, expired_at=?, pending=0 "
                     "WHERE id=?",
-                    (_now(), _now(), new["id"]))
+                    (now, now, new["id"]))
+                self._unindex(new["fts_rowid"])
+                closed_fact_ids.append(new["id"])
             self.db.execute(
                 "UPDATE conflicts SET status='resolved', resolution=?, "
                 "resolved_at=? WHERE id=?",
-                (resolution, _now(), conflict_id))
+                (resolution, now, conflict_id))
             self.db.commit()
         except Exception:
             self.db.rollback()
@@ -1080,6 +1137,8 @@ class Mirsad:
             "winner": winner,
             "standing_fact_id": conf["old_fact_id"],
             "challenger_fact_id": conf["new_fact_id"],
+            "current_at_ruling_value": current_at_ruling,
+            "closed_fact_ids": closed_fact_ids,
             "current_value": current["object"] if current else None,
         }
 

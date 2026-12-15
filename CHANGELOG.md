@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+- Conflict ruling two-current bug (#20): if the standing value was corrected after a conflict opened, ruling for the challenger left both values current and `current_fact` ignored the ruling. A ruling now closes every other currently-valid row for the subject+predicate — exactly one current value remains, with non-overlapping `fact_at` windows.
+
+### Changed
+- **BREAKING:** `resolve_conflict` is no longer an MCP tool (15 → 14 tools). Agents can list disputes with `open_conflicts` but can never settle one; the owner rules via the CLI: `python -m mirsad.cli --db ~/mirsad.db resolve <id> --winner standing|challenger --resolution "..."`. Agents/workflows calling the old tool will get tool-not-found after upgrading.
+
 ## 0.3.6 — 2026-12-15
 
 ### Fixed

@@ -5,6 +5,8 @@ Examples:
     python -m mirsad.cli --db ~/mirsad.db why Redis
     python -m mirsad.cli --db ~/mirsad.db export > DECISIONS.md
     python -m mirsad.cli --db ~/mirsad.db export --format json > decisions.json
+    python -m mirsad.cli --db ~/mirsad.db conflicts
+    python -m mirsad.cli --db ~/mirsad.db resolve 3 --winner challenger --resolution "Owner ruling: B is correct"
 """
 
 from __future__ import annotations
@@ -40,6 +42,23 @@ def main() -> None:
     r.add_argument("query")
 
     sub.add_parser("conflicts")
+
+    # Owner-only conflict ruling. Deliberately NOT an MCP tool: agents
+    # can list open conflicts but can never settle one; only someone
+    # with local shell access can apply the owner's ruling.
+    rs = sub.add_parser(
+        "resolve",
+        help="apply the owner's ruling on an open conflict "
+             "(owner only; see `conflicts` for ids)")
+    rs.add_argument("conflict_id", type=int,
+                    help="id of the open conflict, as listed by `conflicts`")
+    rs.add_argument("--winner", choices=["standing", "challenger"],
+                    required=True,
+                    help="standing = keep the value current at ruling "
+                         "time; challenger = promote the proposed value")
+    rs.add_argument("--resolution", required=True,
+                    help="the owner's ruling in their own words, stored "
+                         "on the conflict record")
     sub.add_parser("stats")
     ex = sub.add_parser("export")
     ex.add_argument("--format", choices=["markdown", "json"],
@@ -77,6 +96,16 @@ def main() -> None:
         out = m.recall(args.query)
     elif args.cmd == "conflicts":
         out = m.open_conflicts()
+    elif args.cmd == "resolve":
+        # Direct apply (no dry-run/--yes, unlike purge): a ruling keeps
+        # all history and can be revisited. The output echoes the value
+        # that was current at ruling time and every fact id the ruling
+        # closed, so displacing an intervening value is never silent.
+        try:
+            out = m.resolve_conflict(args.conflict_id, args.resolution,
+                                     winner=args.winner)
+        except ValueError as e:
+            p.error(str(e))
     elif args.cmd == "stats":
         out = m.stats()
     elif args.cmd == "export":
