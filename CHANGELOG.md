@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### Added
+- `fact_at` exposed (#22): read-only MCP tool `fact_at(subject, predicate, at)` and CLI `fact-at subject predicate at` answer "what was true then?" for one attribute, as the README promised. `at` is ISO 8601 (date = start of day local time, naive datetime = local time, offset/`Z` honored); an unparseable timestamp is an error, never a silent null. Valid-time only, per current knowledge; pending challengers never count. Tool count 14 → 15.
+
 ### Fixed
 - Quickstart/Running commands (README.md, README.ar.md) and `run_termux.sh` promised the HTTP endpoint on 127.0.0.1:8765 but started stdio, so the connection was refused. They now set `MIRSAD_TRANSPORT=streamable-http` (Termux script respects a user-set override, like `run_windows.bat`). Plain `python -m mirsad.mcp_server` still defaults to stdio for MCP hosts (#21).
 

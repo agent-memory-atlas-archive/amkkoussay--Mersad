@@ -12,10 +12,11 @@ Instead of every assistant keeping its own private, forgetful memory, MIRSAD giv
 - From source: `git clone https://github.com/amkkoussay/Mersad.git`, install `requirements.txt`, run `python -m mirsad.mcp_server`
 - Full instructions: [llms-install.md](https://github.com/amkkoussay/Mersad/blob/main/llms-install.md) and [SETUP-AR.md](https://github.com/amkkoussay/Mersad/blob/main/SETUP-AR.md) (Arabic)
 
-## The 14 MCP tools
+## The 15 MCP tools
 
 - `remember_fact` — store a fact (subject, predicate, value); the same agent updating its own value invalidates the previous one, while a different agent's challenge waits as a pending candidate and opens a conflict for the owner
 - `current_fact` — the currently valid value of a fact
+- `fact_at` — what was true at a past moment for one subject+predicate; `at` is ISO 8601 (date = start of day local, naive = local, offset honored), pending challengers never count
 - `timeline` — the full history of a fact, including invalidated values
 - `subject_brief` — everything known about one subject in one call: standing facts, pending challengers, open conflicts, linked decisions, full timeline
 - `record_decision` — record a decision with its reasons, evidence, rejected alternatives and affected entities/files

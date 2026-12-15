@@ -27,7 +27,7 @@ from pathlib import Path
 from starlette.requests import Request
 from starlette.responses import HTMLResponse, JSONResponse, Response
 
-from .core import Mirsad
+from .core import Mirsad, parse_ts
 from .viewer import VIEWER_HTML
 
 DB_PATH = os.environ.get("MIRSAD_DB", os.path.expanduser("~/mirsad.db"))
@@ -211,6 +211,34 @@ def current_fact(
     ever recorded.
     """
     return m.current_fact(subject, predicate)
+
+
+@mcp.tool(annotations=_READ_ONLY)
+def fact_at(
+    subject: Annotated[str, Field(description=(
+        "Entity name; aliases, case and diacritic variants resolve to the "
+        "canonical entity."))],
+    predicate: Annotated[str, Field(description=(
+        "The exact relation to look up, as recorded by remember_fact."))],
+    at: Annotated[str, Field(description=(
+        "When, as ISO 8601: a date ('2026-12-01', start of day local "
+        "time), a naive datetime ('2026-12-01T09:00:00', local time), "
+        "or offset-aware ('2026-12-01T09:00:00+01:00', '...Z')."))],
+) -> dict | None:
+    """Read what was true at a past moment: one subject+predicate then.
+
+    Answers 'what was true then?' for a single attribute — e.g. what
+    the deadline was before it moved. This is valid time (when the
+    value held in the world), per current knowledge; it is not "what
+    did we believe then". Pending challenger values never count as
+    having been true. For the standing value use current_fact; for
+    every value ever recorded use timeline. Read-only and idempotent.
+    Returns the same fact record as current_fact, or null when no
+    value was valid at that moment. An unparseable `at` is an error,
+    never a silent null. Example: fact_at("project-x", "deadline",
+    "2026-12-01") returns the deadline valid at the start of that day.
+    """
+    return m.fact_at(subject, predicate, parse_ts(at))
 
 
 @mcp.tool(annotations=_READ_ONLY)

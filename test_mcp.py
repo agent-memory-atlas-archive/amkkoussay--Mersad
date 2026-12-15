@@ -52,7 +52,7 @@ async def main() -> int:
                 tools = await s.list_tools()
                 names = {t.name for t in tools.tools}
                 expected = {"remember_fact", "current_fact", "timeline", "record_decision",
-                            "record_outcome", "why", "recall", "open_conflicts", "add_alias",
+                            "record_outcome", "why", "recall", "open_conflicts", "add_alias", "fact_at",
                             "memory_stats"}
                 print(("PASS" if expected <= names else "FAIL") +
                       f"  tool list exposes all {len(expected)} tools"
