@@ -339,6 +339,11 @@ def recall(
     compact: Annotated[bool, Field(description=(
         "Omit indexed copies and raw sources of facts already listed. "
         "Use fact_provenance with a fact ID to read its source."))] = False,
+    subject_prefix: Annotated[str | None, Field(description=(
+        "Optional namespace scope: only facts whose subject name starts "
+        "with this prefix (case/diacritics ignored), e.g. 'project-x/' "
+        "or 'Project X'. Use list_subjects to discover prefixes. "
+        "Omit for unfiltered recall across all of memory."))] = None,
 ) -> dict:
     """Search all of memory for a topic: facts, decisions and episodes.
 
@@ -355,8 +360,38 @@ def recall(
     narrow the terms instead. When nothing matches, every list is
     empty and no error is raised. Example: recall("exam deadline")
     returns facts and decisions whose text mentions the exam deadline.
+
+    With subject_prefix set, results are scoped to that subject
+    namespace: facts and conflicts only for matching subjects,
+    decisions only when linked to a matching subject, and text_hits
+    only fact hits attributable to one (raw episode/decision hits are
+    dropped, since the index cannot attribute them to a subject).
+    Unfiltered recall is unchanged.
     """
-    return m.recall(query, compact=compact)
+    return m.recall(query, compact=compact, subject_prefix=subject_prefix)
+
+
+@mcp.tool(annotations=_READ_ONLY)
+def list_subjects(
+    prefix: Annotated[str, Field(description=(
+        "Subject-name prefix to browse, e.g. 'project-x' or '' for "
+        "every subject. Case and Arabic diacritics are ignored."))] = "",
+    limit: Annotated[int, Field(description=(
+        "Maximum subjects to return, ordered by name."))] = 100,
+) -> dict:
+    """Browse a namespace: list subjects by name prefix, with counts.
+
+    Discovery before search: see which subjects (projects, people,
+    files) exist under a prefix without guessing recall keywords, and
+    learn the exact subject names other tools expect. Read-only and
+    idempotent. Returns {prefix, subjects: [{subject, type,
+    facts_current}]} ordered by name; no matches or an empty store
+    returns an empty list, never an error. Example:
+    list_subjects("project-") lists every project subject and how many
+    standing facts each holds. Pair with recall(subject_prefix=...)
+    to search inside one namespace only.
+    """
+    return {"prefix": prefix, "subjects": m.list_subjects(prefix, limit=limit)}
 
 
 @mcp.tool(annotations=_READ_ONLY)
@@ -421,10 +456,12 @@ def memory_stats() -> dict:
     Use to verify the store is alive and growing, or before/after a
     bulk import to confirm writes landed. Read-only and idempotent.
     Returns exact counts: {entities, facts_total, facts_current,
-    facts_pending, decisions, episodes, open_conflicts} — facts_pending
-    are challenger values awaiting the owner's ruling, and episodes are
-    the raw provenance records behind facts and decisions. Example
-    result on a fresh store: every count is 0.
+    facts_pending, decisions, episodes, open_conflicts, agents} —
+    facts_pending are challenger values awaiting the owner's ruling,
+    episodes are the raw provenance records behind facts and
+    decisions, and agents lists the distinct agent IDs already in use
+    (reuse yours instead of inventing a variant). Example result on a
+    fresh store: every count is 0 and agents is empty.
     """
     return m.stats()
 

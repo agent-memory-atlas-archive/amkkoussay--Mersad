@@ -12,7 +12,7 @@ Instead of every assistant keeping its own private, forgetful memory, MIRSAD giv
 - From source: `git clone https://github.com/amkkoussay/Mersad.git`, install `requirements.txt`, run `python -m mirsad.mcp_server`
 - Full instructions: [llms-install.md](https://github.com/amkkoussay/Mersad/blob/main/llms-install.md) and [SETUP-AR.md](https://github.com/amkkoussay/Mersad/blob/main/SETUP-AR.md) (Arabic)
 
-## The 14 MCP tools
+## The 15 MCP tools
 
 - `remember_fact` — store a fact (subject, predicate, value); the same agent updating its own value invalidates the previous one, while a different agent's challenge waits as a pending candidate and opens a conflict for the owner
 - `current_fact` — the currently valid value of a fact
@@ -23,10 +23,11 @@ Instead of every assistant keeping its own private, forgetful memory, MIRSAD giv
 - `add_alias` — register an alias for an entity (for example an Arabic and an English name)
 - `why` — explain a decision: reasons, evidence, alternatives rejected, outcomes
 - `recall` — hybrid recall over facts, decisions and raw episodes (keyword full-text search + structural queries); open conflicts touching the query are reported with the results. Pass `compact: true` to omit indexed duplicates and raw sources of facts already in the response; the default is unchanged.
+- `list_subjects` — browse subjects by name prefix with current-fact counts (namespace discovery); `memory_stats` also lists the agent IDs already in use, and `recall` accepts a `subject_prefix` scope
 - `fact_provenance` — read one non-pending fact and its raw source when available, by `fact_id`
 - `open_conflicts` — list cross-agent conflicts waiting for the owner
 - `resolve_conflict` — apply the owner's ruling on a conflict: keep the standing value or promote the challenger
-- `memory_stats` — counts of entities, facts, decisions and conflicts
+- `memory_stats` — counts of entities, facts, decisions and conflicts, plus the distinct agent IDs in use
 - `version_info` — the running server and package version
 
 ## Data model
