@@ -140,8 +140,7 @@ def _warn_if_exposed(host: str) -> None:
 # server). Nothing here talks to the outside world: openWorldHint is
 # False everywhere. "Destructive" means the call can end the standing
 # state of an existing record — remember_fact closes the fact it
-# replaces (history is kept, currency is not), resolve_conflict closes
-# an open conflict.
+# replaces (history is kept, currency is not).
 _READ_ONLY = ToolAnnotations(readOnlyHint=True, destructiveHint=False,
                              idempotentHint=True, openWorldHint=False)
 _WRITE_NEW = ToolAnnotations(readOnlyHint=False, destructiveHint=False,
@@ -455,37 +454,15 @@ def open_conflicts() -> dict:
     the list to the owner when they are ready to rule. Read-only and
     idempotent. Returns {conflicts: [{id, subject, predicate, detail,
     created_at}]}, oldest first; empty when nothing is disputed.
-    Rulings are applied with resolve_conflict. Example result:
+    Rulings are owner-only: there is deliberately no resolve tool
+    over MCP — show this list to the owner, who applies a ruling from
+    the command line (`mirsad resolve <id> --winner challenger
+    --resolution "..."`). Never settle a disagreement yourself.
+    Example result:
     {conflicts: [{id: 3, subject: "project-x", predicate: "deadline",
     detail: "...", created_at: "..."}]}.
     """
     return {"conflicts": m.open_conflicts()}
-
-
-@mcp.tool(annotations=_WRITE_REPLACE)
-def resolve_conflict(
-    conflict_id: Annotated[int, Field(description=(
-        "Id of the open conflict, as listed by open_conflicts."))],
-    resolution: Annotated[str, Field(description=(
-        "The owner's ruling in their own words, stored on the conflict "
-        "record."))],
-    winner: Annotated[str, Field(description=(
-        "Which value stands: 'standing' keeps the current value and "
-        "retires the challenger to history; 'challenger' promotes the "
-        "challenging value and closes the standing one."))] = "standing",
-) -> dict:
-    """Apply the owner's ruling on an open conflict.
-
-    The ruling decides what stays current — it is not just a note.
-    winner='standing' keeps the standing value; winner='challenger'
-    promotes the challenger. Either way both values remain in the
-    timeline; nothing is deleted. Only call this with a ruling the
-    owner actually made — never settle a disagreement yourself. Fails
-    with an error for an unknown or already-resolved conflict id, or a
-    winner other than 'standing'/'challenger'. Returns the resolution
-    record.
-    """
-    return m.resolve_conflict(conflict_id, resolution, winner=winner)
 
 
 @mcp.tool(annotations=_READ_ONLY)

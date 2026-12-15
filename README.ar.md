@@ -139,12 +139,16 @@ python3 -m venv .venv && .venv/bin/pip install "mcp[cli]<2"
 MIRSAD_DB=~/mirsad.db .venv/bin/python -m mirsad.mcp_server
 .venv/bin/python -m mirsad.cli --db ~/mirsad.db export
 .venv/bin/python -m mirsad.cli --db ~/mirsad.db export --format json
+.venv/bin/python -m mirsad.cli --db ~/mirsad.db conflicts
+.venv/bin/python -m mirsad.cli --db ~/mirsad.db resolve 3 --winner challenger --resolution "Owner ruling: B is correct"
 ```
 
-الأدوات خمس عشرة عبر البروتوكول: حفظ حقيقة، والحقيقة الحالية، والخط
+الأدوات أربع عشرة عبر البروتوكول: حفظ حقيقة، والحقيقة الحالية، والخط
 الزمني، وموجز الموضوع، وتسجيل قرار، وتسجيل نتيجة، وإضافة اسم بديل،
 ولماذا، والاسترجاع، وقائمة الموضوعات، ومصدر الحقيقة، والتعارضات
-المفتوحة، وحسم تعارض، وإحصاءات الذاكرة، ومعلومات الإصدار. أسماؤها
+المفتوحة، وإحصاءات الذاكرة، ومعلومات الإصدار. حسم التعارضات للمالك
+فقط من سطر الأوامر (`resolve`)، ولا توجد أداة حسم عبر البروتوكول حتى
+لا يستطيع أي وكيل تسوية خلاف بنفسه. أسماؤها
 البرمجية الدقيقة في النسخة الإنجليزية وفي وثائق الأدوات.
 
 يمكن استخدام الاسترجاع بوضع مدمج لتقليل تكرار الحقائق ومصادرها؛ ويبقى

@@ -165,7 +165,7 @@ Visually, all of the above are tables in one SQLite file:
 
 ```mermaid
 flowchart LR
-    A["AI agents<br/>Claude - ChatGPT - any MCP client"] -->|"remember_fact - record_decision"| S["MIRSAD MCP server<br/>15 tools"]
+    A["AI agents<br/>Claude - ChatGPT - any MCP client"] -->|"remember_fact - record_decision"| S["MIRSAD MCP server<br/>14 tools"]
     S --> F[("Bi-temporal facts<br/>invalidated, never deleted")]
     S --> D[("Decision units<br/>reason - evidence - rejected alternatives - outcome")]
     S --> E[("Episodes<br/>raw provenance")]
@@ -188,9 +188,11 @@ MIRSAD_DB=~/mirsad.db .venv/bin/python -m mirsad.mcp_server
 .venv/bin/python -m mirsad.cli --db ~/mirsad.db why Redis
 .venv/bin/python -m mirsad.cli --db ~/mirsad.db export
 .venv/bin/python -m mirsad.cli --db ~/mirsad.db export --format json  # export decisions as JSON for other tools
+.venv/bin/python -m mirsad.cli --db ~/mirsad.db conflicts  # disagreements waiting for your ruling
+.venv/bin/python -m mirsad.cli --db ~/mirsad.db resolve 3 --winner challenger --resolution "Owner ruling: B is correct"  # owner only: apply a ruling
 ```
 
-The fifteen MCP tools: `remember_fact`, `current_fact`, `timeline`, `subject_brief`, `record_decision`, `record_outcome`, `add_alias`, `why`, `recall`, `list_subjects`, `fact_provenance`, `open_conflicts`, `resolve_conflict`, `memory_stats`, `version_info`.
+The fourteen MCP tools: `remember_fact`, `current_fact`, `timeline`, `subject_brief`, `record_decision`, `record_outcome`, `add_alias`, `why`, `recall`, `list_subjects`, `fact_provenance`, `open_conflicts`, `memory_stats`, `version_info`.
 
 `recall` accepts `compact=true` to reduce repetition of facts and their sources; the full view remains the default. Use `fact_provenance` with a fact ID to retrieve its source when needed.
 
@@ -215,6 +217,7 @@ Run the local server, then open **http://127.0.0.1:8765/** in your browser: a li
 - **An unavoidable technical condition:** the server must be on a **public HTTPS URL** for both apps to reach it (localhost is not enough). Hosting options: a secure tunnel (such as Cloudflare Tunnel) from your device, a free cloud service, or a cheap VPS — the decision and the next step are yours (they need your account).
 - **Two honest warnings:** (1) memory via MCP is "on demand" — the assistant calls the tools during the conversation when it decides to or when you ask; it is not a live mirror capturing everything automatically. (2) the writer identity (`agent`) in this version is declared by the client itself; in a production version it must come from sign-in (OAuth) so one agent cannot impersonate another.
 - **HTTP token protection:** when exposing the server beyond the local device, set `MIRSAD_TOKEN`; then every route (the MCP endpoint, the map and `/graph`) requires an `Authorization: Bearer <token>` header (the map accepts `?token=` and converts it to a header), and the server warns when binding to a non-local address without a token. A secret URL alone is not authentication. Details in SECURITY.md.
+- **Resolving conflicts (owner only):** agents can list disagreements (`open_conflicts`) but there is deliberately no resolve tool over MCP — an agent can never settle a disagreement itself, or fabricate your ruling. You rule from the command line: `python -m mirsad.cli --db ~/mirsad.db conflicts`, then `python -m mirsad.cli --db ~/mirsad.db resolve <id> --winner challenger --resolution "..."` (`--winner standing` keeps the value current at ruling time). The output shows the value that was current when you ruled and every fact the ruling closed.
 - **Deleting data (owner only):** there is deliberately no delete tool over MCP — an agent can never wipe the memory. The owner, from the command line: `python -m mirsad.cli --db ~/mirsad.db purge --term school` (preview counts only), then add `--yes` for actual deletion including history, episodes and the search index.
 
 ## Roadmap

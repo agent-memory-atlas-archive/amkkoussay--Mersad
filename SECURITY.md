@@ -52,6 +52,25 @@ by restarting with a new value. For per-agent identity, OAuth remains
 the roadmap item; the token authenticates the deployment, not the
 agent name a client claims.
 
+## Resolving conflicts (owner only)
+
+When one agent challenges another's fact, the standing value stays
+current and the challenger waits pending. There is deliberately
+**no resolve MCP tool**: an agent must never settle a disagreement
+itself, or apply a ruling the owner never made — the shared
+`MIRSAD_TOKEN` authenticates the deployment, not the agent, so it
+cannot tell owner from agent. Agents list disputes with
+`open_conflicts`; the owner, with local shell access, rules:
+
+```bash
+python -m mirsad.cli --db ~/mirsad.db conflicts
+python -m mirsad.cli --db ~/mirsad.db resolve 3 --winner challenger --resolution "Owner ruling: B is correct"
+```
+
+`--winner standing` keeps the value current at ruling time. A ruling
+closes every other currently-valid row for that subject+predicate, so
+exactly one current value remains; all values stay in the timeline.
+
 ## Deleting data (owner only)
 
 Facts are invalidated, never deleted — by design, and there is
