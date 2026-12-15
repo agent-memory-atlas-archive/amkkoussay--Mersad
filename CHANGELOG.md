@@ -1,11 +1,23 @@
 # Changelog
 
-## Unreleased
+## 0.3.5 — 2026-12-15
 
 ### Added
 - Discovery + namespace filter (#10, #12): `memory_stats` now lists the agent IDs already in use; new read-only `list_subjects(prefix)` browses subjects under a namespace with fact counts; `recall` accepts an optional `subject_prefix` scoping facts, decisions and conflicts to one namespace (unfiltered recall unchanged). No database schema change.
 - Optional compact recall (`recall(..., compact=True)` in Python or `compact: true` over MCP) omits indexed copies and raw sources of facts already in the response. Unrelated hits and conflict warnings remain visible, and the default full response is unchanged.
 - Read-only `fact_provenance(fact_id=...)` returns one non-pending fact and its raw source when available. No database schema change.
+
+### Fixed
+- Windows launcher (`run_windows.bat`) now defaults to the HTTP transport it announces instead of silently running stdio; setup output goes to stderr and setup failures stop the launcher (PR #17).
+
+### Changed
+- Dependency and GitHub Actions updates (PR #15). The MCP SDK stays `<2` until a real migration: mcp 2.3.0 removes `FastMCP` and the server would not start.
+- Tool count is now 15.
+
+### Credit
+- **Cristian Gîrlea** — compact recall + `fact_provenance` (PR #14) and the grouped dependency updates, split as requested (PR #15). Thank you.
+- **Shidori** — Windows launcher transport fix (PR #17). Thank you.
+- **gwb-forge** — discovery + namespace filter: agent IDs in `memory_stats`, the new `list_subjects` tool, and `recall(subject_prefix=...)` (PR #18, closes #10 and #12). Thank you.
 
 ## 0.3.4 — 2026-12-14
 

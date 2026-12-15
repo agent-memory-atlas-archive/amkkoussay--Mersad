@@ -202,3 +202,6 @@ MIRSAD_DB=~/mirsad.db .venv/bin/python -m mirsad.mcp_server
 ## المساهمون / Contributors
 
 - **Moutia Bouguerra** — HTTP token protection and owner-only purge (PR #9), Mirsad's first external contribution. شكرًا!
+- **Cristian Gîrlea** — compact recall + `fact_provenance` (PR #14) and grouped dependency updates (PR #15). شكرًا!
+- **Shidori** — Windows launcher transport fix (PR #17). شكرًا!
+- **gwb-forge** — discovery + namespace filter: agent IDs in `memory_stats`, `list_subjects`, and `recall(subject_prefix=...)` (PR #18). شكرًا!
