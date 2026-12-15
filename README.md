@@ -84,7 +84,7 @@ at the `mirsad-mcp` command (stdio by default; set
 git clone https://github.com/amkkoussay/Mersad.git
 cd Mersad
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
-MIRSAD_DB=~/mirsad.db .venv/bin/python -m mirsad.mcp_server
+MIRSAD_TRANSPORT=streamable-http MIRSAD_DB=~/mirsad.db .venv/bin/python -m mirsad.mcp_server
 # MCP endpoint: http://127.0.0.1:8765/mcp  ·  Live graph: http://127.0.0.1:8765/
 ```
 
@@ -181,7 +181,7 @@ cd Mersad
 python3 -m venv .venv && .venv/bin/pip install "mcp[cli]<2"
 
 # MCP server over HTTP (for connectors) - port 8765 by default
-MIRSAD_DB=~/mirsad.db .venv/bin/python -m mirsad.mcp_server
+MIRSAD_TRANSPORT=streamable-http MIRSAD_DB=~/mirsad.db .venv/bin/python -m mirsad.mcp_server
 
 # Or via the command line
 .venv/bin/python -m mirsad.cli --db ~/mirsad.db fact "Project" cache_backend Redis --agent agent-a
