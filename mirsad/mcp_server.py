@@ -66,16 +66,55 @@ def _token_ok(headers: dict, query_string: bytes = b"") -> bool:
     return bool(presented) and hmac.compare_digest(presented, _TOKEN)
 
 
+_ALLOWED_HOSTS = _LOOPBACK | {
+    h.strip().lower() for h in
+    os.environ.get("MIRSAD_ALLOWED_HOSTS", "").split(",") if h.strip()}
+
+
+def _host_ok(headers: dict) -> bool:
+    """DNS-rebinding guard for the no-token local default.
+
+    Without MIRSAD_TOKEN the server trusts loopback only, so a request
+    arriving with a non-loopback Host (a malicious site resolving its
+    name to 127.0.0.1) or a non-loopback Origin is refused — this
+    covers the custom /graph and viewer routes, which FastMCP's own
+    Host check on /mcp does not. With a token set, the token is the
+    gate and any Host (e.g. a tunnel hostname) is fine. Extra hosts
+    can be allowed via MIRSAD_ALLOWED_HOSTS=host1,host2."""
+    if _TOKEN:
+        return True
+    host = headers.get(b"host", b"").decode("latin-1").lower()
+    hostname = host.rsplit(":", 1)[0].strip("[]") if host else ""
+    if hostname and hostname not in _ALLOWED_HOSTS:
+        return False
+    origin = headers.get(b"origin", b"").decode("latin-1").lower()
+    if origin:
+        from urllib.parse import urlparse
+        if (urlparse(origin).hostname or "") not in _ALLOWED_HOSTS:
+            return False
+    return True
+
+
 class BearerTokenMiddleware:
-    """Pure-ASGI gate: 401 for any HTTP request without the token."""
+    """Pure-ASGI gate: 401 without the token; 421 for a non-loopback
+    Host/Origin when no token is set (DNS-rebinding guard)."""
 
     def __init__(self, app):
         self.app = app
 
     async def __call__(self, scope, receive, send):
+        headers = dict(scope.get("headers") or [])
+        if scope["type"] == "http" and not _host_ok(headers):
+            body = b'{"error": "misdirected request"}'
+            await send({"type": "http.response.start", "status": 421,
+                        "headers": [
+                            (b"content-type", b"application/json"),
+                            (b"content-length",
+                             str(len(body)).encode())]})
+            await send({"type": "http.response.body", "body": body})
+            return
         if scope["type"] == "http" and not _token_ok(
-                dict(scope.get("headers") or []),
-                scope.get("query_string", b"")):
+                headers, scope.get("query_string", b"")):
             body = b'{"error": "unauthorized"}'
             await send({"type": "http.response.start", "status": 401,
                         "headers": [

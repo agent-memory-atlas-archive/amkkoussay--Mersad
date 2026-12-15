@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Fixed
+- Security: `/graph` and the viewer now refuse non-loopback Host/Origin when no `MIRSAD_TOKEN` is set (DNS-rebinding guard, 421); `SETUP-AR.md` now requires `MIRSAD_TOKEN` before opening a public tunnel.
 - Viewer polling is now adaptive: 1.2s while writes land, backing off to 15s when idle, paused in hidden tabs (a forgotten tab used to poll `/graph` 50×/min forever — 7,859 hits in one real multi-agent day).
 
 ### Changed

@@ -157,6 +157,25 @@ def test_purge_not_an_mcp_tool():
     assert not any("purge" in n or "delete" in n for n in names), names
 
 
+def test_host_guard_no_token():
+    mcp_server._TOKEN = None
+    assert mcp_server._host_ok({b"host": b"127.0.0.1:8765"})
+    assert mcp_server._host_ok({b"host": b"localhost:8765"})
+    assert not mcp_server._host_ok({b"host": b"evil.example.com"})
+    assert not mcp_server._host_ok(
+        {b"host": b"127.0.0.1:8765", b"origin": b"https://evil.example.com"})
+    assert mcp_server._host_ok(
+        {b"host": b"127.0.0.1:8765", b"origin": b"http://127.0.0.1:8765"})
+
+
+def test_host_guard_token_allows_tunnel_host():
+    mcp_server._TOKEN = "s3cret-token"
+    try:
+        assert mcp_server._host_ok({b"host": b"x.trycloudflare.com"})
+    finally:
+        mcp_server._TOKEN = None
+
+
 if __name__ == "__main__":
     for name, fn in sorted(globals().items()):
         if name.startswith("test_"):
