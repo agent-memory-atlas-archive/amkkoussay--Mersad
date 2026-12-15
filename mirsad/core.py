@@ -1082,6 +1082,37 @@ class Mirsad:
             "current_value": current["object"] if current else None,
         }
 
+    # ---------- discovery: namespaces and agent IDs (#10) ----------
+
+    @classmethod
+    def _prefix_matches(cls, name: str, prefix_norm: str) -> bool:
+        """Namespace prefix test on normalized names: case-insensitive,
+        Arabic diacritics ignored — same conventions as resolve_subject."""
+        return cls._norm(name).startswith(prefix_norm)
+
+    def list_subjects(self, prefix: str = "", limit: int = 100) -> list[dict]:
+        """Browse a namespace: subjects whose name starts with `prefix`
+        (normalized: case/diacritics ignored), each with its current-fact
+        count, ordered by name. Empty prefix lists every subject. No
+        matches (or an empty store) returns [], never an error. This is
+        the discovery half of #10: an agent can see what namespaces exist
+        before guessing keywords for recall."""
+        prefix_norm = self._norm(prefix)
+        rows = self.db.execute(
+            """SELECT e.name, e.type,
+                      SUM(CASE WHEN f.valid_to IS NULL AND f.pending=0
+                               THEN 1 ELSE 0 END) AS facts_current
+               FROM entities e LEFT JOIN facts f ON f.subject_id = e.id
+               GROUP BY e.id ORDER BY e.name_norm, e.name"""
+        ).fetchall()
+        out = [
+            {"subject": r["name"], "type": r["type"],
+             "facts_current": r["facts_current"] or 0}
+            for r in rows
+            if not prefix_norm or self._prefix_matches(r["name"], prefix_norm)
+        ]
+        return out[:max(0, limit)]
+
     # ---------- recall (hybrid: FTS + graph neighbours) ----------
 
     def fact_provenance(self, fact_id: int) -> dict | None:
@@ -1097,7 +1128,20 @@ class Mirsad:
         return {**self._fact_dict(row), "source_ref": row["source_ref"],
                 "source_content": row["source_content"]}
 
-    def recall(self, query: str, limit: int = 10, *, compact: bool = False) -> dict:
+    def recall(self, query: str, limit: int = 10, *, compact: bool = False,
+               subject_prefix: str | None = None) -> dict:
+        """Keyword recall, optionally scoped to a subject namespace (#12).
+
+        With subject_prefix set, only facts whose subject name starts
+        with the prefix (normalized: case/diacritics ignored) are
+        returned; decisions are kept only when linked to a matching
+        subject, conflicts only for matching subjects, and FTS
+        text_hits only for fact hits attributable to a matching
+        subject (episode/decision hits carry no subject, so they are
+        dropped rather than risk cross-project noise). Without a
+        prefix, behaviour is exactly as before.
+        """
+        prefix_norm = self._norm(subject_prefix) if subject_prefix else ""
         toks = self._topic_tokens(query)
         fts_q = " OR ".join(f'"{t}"' for t in toks) if toks else f'"{query[:200]}"'
         hits = self.db.execute(
@@ -1118,12 +1162,21 @@ class Mirsad:
             binds: list = []
             for p in pats:
                 binds += [p, p, p]
+            scope = ""
+            scope_binds: list = []
+            if prefix_norm:
+                # substr on the normalized name: no LIKE pattern, so no
+                # 50-byte D1 pattern cap and no wildcard surprises.
+                scope = (" AND substr(COALESCE(e.name_norm, lower(e.name)),"
+                         " 1, length(?)) = ?")
+                scope_binds = [prefix_norm, prefix_norm]
             facts = self.db.execute(
                 f"""SELECT f.*, e.name AS subject, ep.fts_rowid AS episode_fts_rowid
                    FROM facts f JOIN entities e ON e.id=f.subject_id
                    LEFT JOIN episodes ep ON ep.id=f.episode_id
-                   WHERE ({cond}) AND f.pending=0 ORDER BY f.recorded_at DESC LIMIT ?""",
-                (*binds, limit),
+                   WHERE ({cond}) AND f.pending=0{scope}
+                   ORDER BY f.recorded_at DESC LIMIT ?""",
+                (*binds, *scope_binds, limit),
             ).fetchall()
         if compact:
             # Drop only indexed copies and raw sources of facts already in
@@ -1135,12 +1188,31 @@ class Mirsad:
             duplicates.update(("episode", f["episode_fts_rowid"]) for f in facts
                               if f["episode_fts_rowid"] is not None)
             hits = [h for h in hits if (h["kind"], h["rowid"]) not in duplicates]
+        decisions = self.why(query)
+        if prefix_norm:
+            decisions = [
+                d for d in decisions
+                if any(self._prefix_matches(e, prefix_norm)
+                       for e in d.get("entities", []))
+            ]
+            # Fact hits are titled "{subject} {predicate}", so a hit is
+            # attributable only when its title starts with a matching
+            # subject's name. Episode/decision hits have no subject in
+            # the index and are dropped under a prefix (see docstring).
+            scoped = [r["subject"] for r in self.list_subjects(subject_prefix, limit=100000)]
+            hits = [
+                h for h in hits
+                if h["kind"] == "fact" and any(
+                    h["title"].startswith(name + " ") for name in scoped)
+            ]
         result = {
             "query": query[:200],
             "text_hits": [{"kind": h["kind"], "title": h["title"], "body": h["body"]} for h in hits],
             "facts": [self._fact_dict(f) for f in facts],
-            "decisions": self.why(query),
+            "decisions": decisions,
         }
+        if prefix_norm:
+            result["subject_prefix"] = subject_prefix
         # Uncertainty is part of the answer: if the query touches an
         # open conflict — by subject, or by either of the disputed
         # values named in its detail — say so here instead of letting
@@ -1152,6 +1224,8 @@ class Mirsad:
         needles = {n for n in needles if len(n) >= 2}
         open_c = []
         for c in self.open_conflicts():
+            if prefix_norm and not self._prefix_matches(c["subject"], prefix_norm):
+                continue
             if c["subject"] in subjects or \
                     any(n in self._norm(c["detail"]) for n in needles):
                 open_c.append(c)
@@ -1549,6 +1623,15 @@ class Mirsad:
             "decisions": q("SELECT COUNT(*) FROM decisions"),
             "episodes": q("SELECT COUNT(*) FROM episodes"),
             "open_conflicts": q("SELECT COUNT(*) FROM conflicts WHERE status='open'"),
+            # Discovery (#10): which agent IDs are already in use, so a
+            # new seat reuses its identity instead of inventing a variant.
+            "agents": sorted({
+                r[0] for r in self.db.execute(
+                    "SELECT source_agent FROM facts "
+                    "UNION SELECT source_agent FROM episodes "
+                    "UNION SELECT made_by FROM decisions")
+                if r[0]
+            }),
         }
 
     def version_info(self) -> dict:
