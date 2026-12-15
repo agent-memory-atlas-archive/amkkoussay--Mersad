@@ -226,7 +226,6 @@ Run the local server, then open **http://127.0.0.1:8765/** in your browser: a li
 
 ## Contributors
 
-- **Moutia Bouguerra** — HTTP token protection and owner-only purge (PR #9), Mirsad's first external contribution. Thank you!
+- **Moutia Bouguerra (gwb-forge)** — HTTP token protection and owner-only purge (PR #9, Mirsad's first external contribution), discovery + namespace filter: agent IDs in `memory_stats`, `list_subjects`, and `recall(subject_prefix=...)` (PR #18), and JSON decision export (PR #19). Thank you!
 - **Cristian Gîrlea** — compact recall + `fact_provenance` (PR #14) and grouped dependency updates (PR #15). Thank you!
 - **Shidori** — Windows launcher transport fix (PR #17). Thank you!
-- **gwb-forge** — discovery + namespace filter: agent IDs in `memory_stats`, `list_subjects`, and `recall(subject_prefix=...)` (PR #18). Thank you!

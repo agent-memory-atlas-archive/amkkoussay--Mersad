@@ -5,6 +5,9 @@
 ### Fixed
 - Viewer polling is now adaptive: 1.2s while writes land, backing off to 15s when idle, paused in hidden tabs (a forgotten tab used to poll `/graph` 50×/min forever — 7,859 hits in one real multi-agent day).
 
+### Changed
+- Contributor credit corrected: Moutia Bouguerra and gwb-forge are the same person, now credited once (PRs #9, #18, #19).
+
 ### Added
 - `benchmark.py` reproducible local benchmarks, viewer screenshot, and an Arabic README (`README.ar.md`).
 
@@ -26,7 +29,7 @@
 ### Credit
 - **Cristian Gîrlea** — compact recall + `fact_provenance` (PR #14) and the grouped dependency updates, split as requested (PR #15). Thank you.
 - **Shidori** — Windows launcher transport fix (PR #17). Thank you.
-- **gwb-forge** — discovery + namespace filter: agent IDs in `memory_stats`, the new `list_subjects` tool, and `recall(subject_prefix=...)` (PR #18, closes #10 and #12). Thank you.
+- **Moutia Bouguerra (gwb-forge)** — discovery + namespace filter: agent IDs in `memory_stats`, the new `list_subjects` tool, and `recall(subject_prefix=...)` (PR #18, closes #10 and #12). Thank you.
 
 ## 0.3.4 — 2026-12-14
 
@@ -35,7 +38,7 @@
 - Owner-only purge: `python -m mirsad.cli --db ~/mirsad.db purge --term <term>` previews counts only; adding `--yes` deletes permanently, including history, episodes and the search index. Deliberately not an MCP tool — an agent can never erase the memory.
 
 ### Credit
-- First external contribution, by **Moutia Bouguerra** (PR #9): token protection + owner-only purge, with 8 new tests including one proving no delete tool is exposed over MCP. Thank you.
+- First external contribution, by **Moutia Bouguerra (gwb-forge)** (PR #9): token protection + owner-only purge, with 8 new tests including one proving no delete tool is exposed over MCP. Thank you.
 
 ### Known minor notes
 - `?token=` is accepted on all routes, not only the map page.
