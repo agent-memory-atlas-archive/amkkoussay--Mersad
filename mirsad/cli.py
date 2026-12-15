@@ -4,6 +4,7 @@ Examples:
     python -m mirsad.cli --db ~/mirsad.db fact "Project X" uses_cache Redis --agent agent-a
     python -m mirsad.cli --db ~/mirsad.db why Redis
     python -m mirsad.cli --db ~/mirsad.db export > DECISIONS.md
+    python -m mirsad.cli --db ~/mirsad.db export --format json > decisions.json
 """
 
 from __future__ import annotations
@@ -40,7 +41,11 @@ def main() -> None:
 
     sub.add_parser("conflicts")
     sub.add_parser("stats")
-    sub.add_parser("export")
+    ex = sub.add_parser("export")
+    ex.add_argument("--format", choices=["markdown", "json"],
+                    default="markdown",
+                    help="markdown mirror (default) or JSON decision "
+                         "export for other tools (issue #2)")
 
     # Owner-only true delete. Deliberately NOT an MCP tool: agents can
     # never delete memory; only someone with local shell access can,
@@ -75,7 +80,11 @@ def main() -> None:
     elif args.cmd == "stats":
         out = m.stats()
     elif args.cmd == "export":
-        print(m.export_markdown())
+        if args.format == "json":
+            print(json.dumps(m.export_decisions(),
+                             ensure_ascii=False, indent=2))
+        else:
+            print(m.export_markdown())
         return
     elif args.cmd == "purge":
         exact = []

@@ -157,6 +157,7 @@ MIRSAD_DB=~/mirsad.db .venv/bin/python -m mirsad.mcp_server
 .venv/bin/python -m mirsad.cli --db ~/mirsad.db fact "Project" cache_backend Redis --agent agent-a
 .venv/bin/python -m mirsad.cli --db ~/mirsad.db why Redis
 .venv/bin/python -m mirsad.cli --db ~/mirsad.db export
+.venv/bin/python -m mirsad.cli --db ~/mirsad.db export --format json  # تصدير القرارات JSON لأدوات أخرى
 ```
 
 الأدوات الخمس عشرة عبر MCP: `remember_fact`، `current_fact`، `timeline`، `subject_brief`، `record_decision`، `record_outcome`، `add_alias`، `why`، `recall`، `list_subjects`، `fact_provenance`، `open_conflicts`، `resolve_conflict`، `memory_stats`، `version_info`.

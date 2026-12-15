@@ -27,6 +27,7 @@ from __future__ import annotations
 import sqlite3
 import threading
 import time
+from datetime import datetime
 from pathlib import Path
 
 SCHEMA = """
@@ -1439,6 +1440,26 @@ class Mirsad:
             d = self.get_decision(num)
             return {"kind": "decision", **d} if d else None
         return None
+
+    def export_decisions(self) -> list[dict]:
+        """Every decision in the canonical export shape (issue #2).
+
+        Same fields/order as get_decision/_all_decisions, including
+        superseded decisions marked by status with supersedes /
+        superseded_by links, so other tools can import the full chain.
+        IDs are stable across re-exports. made_at is ISO 8601 with the
+        local offset (e.g. 2026-11-16T17:40:06+01:00), unlike the
+        human-readable fmt_ts used in the viewer/Markdown mirror.
+        """
+        epochs = {r["id"]: r["made_at"] for r in self.db.execute(
+            "SELECT id, made_at FROM decisions")}
+        out = []
+        for d in self._all_decisions():
+            d = dict(d)
+            d["made_at"] = datetime.fromtimestamp(
+                epochs[d["id"]]).astimezone().isoformat(timespec="seconds")
+            out.append(d)
+        return out
 
     def export_markdown(self) -> str:
         lines = ["# MIRSAD — سجلّ الذاكرة المشتركة", ""]
