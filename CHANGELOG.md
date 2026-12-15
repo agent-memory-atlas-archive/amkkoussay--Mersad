@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Added
+- Discovery + namespace filter (#10, #12): `memory_stats` now lists the agent IDs already in use; new read-only `list_subjects(prefix)` browses subjects under a namespace with fact counts; `recall` accepts an optional `subject_prefix` scoping facts, decisions and conflicts to one namespace (unfiltered recall unchanged). No database schema change.
 - Optional compact recall (`recall(..., compact=True)` in Python or `compact: true` over MCP) omits indexed copies and raw sources of facts already in the response. Unrelated hits and conflict warnings remain visible, and the default full response is unchanged.
 - Read-only `fact_provenance(fact_id=...)` returns one non-pending fact and its raw source when available. No database schema change.
 
